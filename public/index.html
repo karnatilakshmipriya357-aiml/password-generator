@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VaultKey — Cryptographic Password Generator</title>
+  <meta name="description" content="Generate cryptographically secure passwords using Web Crypto API with real-time entropy calculation, crack-time estimation, and local password history." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar: Brand, Concise Section Links, Theme Toggle Action -->
+    <header class="topbar">
+      <a href="/" class="brand-wordmark">
+        <svg class="brand-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        <span>VaultKey</span>
+      </a>
+
+      <nav class="topbar-nav" aria-label="Primary sections">
+        <a href="#generator-panel" class="nav-link">Generator</a>
+        <a href="#strength-panel" class="nav-link">Entropy</a>
+        <a href="#controls-panel" class="nav-link">Options</a>
+        <a href="#history-panel" class="nav-link">History</a>
+      </nav>
+
+      <button
+        type="button"
+        id="theme-toggle-btn"
+        class="theme-toggle-btn"
+        aria-label="Switch to light mode"
+        aria-pressed="false"
+      >
+        <svg id="theme-icon-sun" class="icon-svg hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+        <svg id="theme-icon-moon" class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+        <span id="theme-label">Light Mode</span>
+      </button>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Page Intro -->
+      <section class="intro-header">
+        <h1 class="page-title">Cryptographic Password Generator</h1>
+        <p class="page-subtitle">
+          Generated locally in your browser using <code>crypto.getRandomValues()</code> with guaranteed character coverage and real-time brute-force entropy analysis.
+        </p>
+      </section>
+
+      <!-- Two-Column Workspace Grid -->
+      <div class="workspace-grid">
+        <!-- Left Column: Password Output, Strength Telemetry & History -->
+        <div class="primary-column">
+          <!-- Big Password Output Box -->
+          <section id="generator-panel" class="surface-panel output-panel" aria-labelledby="output-heading">
+            <div class="panel-header">
+              <h2 id="output-heading" class="panel-title">Generated Password</h2>
+              <div class="output-meta" id="output-meta-summary">
+                <span class="tabular-nums" id="meta-length">16 chars</span>
+                <span aria-hidden="true">·</span>
+                <span class="tabular-nums" id="meta-pool">91 pool</span>
+              </div>
+            </div>
+
+            <div class="password-box" id="password-box">
+              <output
+                id="password-display"
+                class="password-text"
+                aria-live="polite"
+                aria-label="Generated password"
+              ></output>
+
+              <div class="password-actions">
+                <button
+                  type="button"
+                  id="toggle-visibility-btn"
+                  class="icon-action-btn"
+                  aria-label="Hide password"
+                  aria-pressed="false"
+                  title="Show or hide password"
+                >
+                  <!-- Eye Open Icon -->
+                  <svg id="eye-open-icon" class="icon-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <!-- Eye Closed Icon -->
+                  <svg id="eye-closed-icon" class="icon-svg hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                  </svg>
+                </button>
+
+                <button
+                  type="button"
+                  id="copy-btn"
+                  class="copy-action-btn"
+                  aria-label="Copy password to clipboard"
+                >
+                  <svg id="copy-icon" class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                  <svg id="check-icon" class="icon-svg hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  <span id="copy-label">Copy</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Strength Meter Section -->
+            <div id="strength-panel" class="strength-section">
+              <div class="strength-header">
+                <div class="strength-label-group">
+                  <span class="strength-title">Password Strength</span>
+                  <span id="strength-rating" class="strength-rating">Strong</span>
+                </div>
+                <span id="entropy-bits" class="entropy-readout tabular-nums">104.1 bits</span>
+              </div>
+
+              <div
+                class="strength-track"
+                role="progressbar"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="80"
+                aria-label="Password strength meter"
+                id="strength-progressbar"
+              >
+                <div class="strength-fill" id="strength-fill"></div>
+              </div>
+
+              <div class="telemetry-row">
+                <div class="telemetry-item">
+                  <span class="telemetry-label">Estimated Crack Time</span>
+                  <span class="telemetry-value tabular-nums" id="crack-time-value">Centuries</span>
+                </div>
+                <div class="telemetry-divider" aria-hidden="true"></div>
+                <div class="telemetry-item">
+                  <span class="telemetry-label">Attack Rate Assumption</span>
+                  <span class="telemetry-value tabular-nums">10 billion guesses/sec</span>
+                </div>
+                <div class="telemetry-divider" aria-hidden="true"></div>
+                <div class="telemetry-item">
+                  <span class="telemetry-label">Entropy Formula</span>
+                  <span class="telemetry-value tabular-nums" id="entropy-formula">16 × log₂(91)</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Password History (Last 5 Passwords) -->
+          <section id="history-panel" class="surface-panel history-panel" aria-labelledby="history-heading">
+            <div class="panel-header">
+              <div>
+                <h2 id="history-heading" class="panel-title">Recent History</h2>
+                <p class="panel-caption">Last 5 generated passwords stored locally in this browser</p>
+              </div>
+              <button
+                type="button"
+                id="clear-history-btn"
+                class="text-action-btn"
+                aria-label="Clear password history"
+              >
+                Clear History
+              </button>
+            </div>
+
+            <ul id="history-list" class="history-list" aria-live="polite">
+              <!-- Dynamically populated by script.js -->
+            </ul>
+
+            <div id="history-empty" class="history-empty hidden">
+              <p>No recent passwords yet. Adjust options or select Generate Password to record an entry.</p>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Column: Configuration Controls -->
+        <aside id="controls-panel" class="surface-panel controls-panel" aria-labelledby="controls-heading">
+          <div class="panel-header">
+            <h2 id="controls-heading" class="panel-title">Configuration</h2>
+            <span class="panel-meta">Auto-updates live</span>
+          </div>
+
+          <!-- Length Slider (4 to 64, default 16) -->
+          <div class="control-block">
+            <div class="slider-header">
+              <label for="length-slider" class="control-label">Password Length</label>
+              <span class="length-value tabular-nums" id="length-value">16</span>
+            </div>
+
+            <input
+              type="range"
+              id="length-slider"
+              class="length-slider"
+              min="4"
+              max="64"
+              value="16"
+              step="1"
+              aria-label="Password length from 4 to 64 characters"
+            />
+
+            <div class="slider-bounds tabular-nums">
+              <span>4</span>
+              <span>16</span>
+              <span>32</span>
+              <span>48</span>
+              <span>64</span>
+            </div>
+          </div>
+
+          <hr class="section-divider" />
+
+          <!-- Character Set Checkboxes -->
+          <div class="control-block">
+            <div class="checkbox-group-header">
+              <span class="control-label">Character Types</span>
+              <span class="control-hint">At least 1 from each checked</span>
+            </div>
+
+            <div class="checkbox-list">
+              <label class="checkbox-row" for="opt-uppercase">
+                <span class="checkbox-text">
+                  <span class="checkbox-title">Uppercase Letters</span>
+                  <span class="checkbox-sample">A–Z</span>
+                </span>
+                <input type="checkbox" id="opt-uppercase" class="toggle-checkbox" checked />
+              </label>
+
+              <label class="checkbox-row" for="opt-lowercase">
+                <span class="checkbox-text">
+                  <span class="checkbox-title">Lowercase Letters</span>
+                  <span class="checkbox-sample">a–z</span>
+                </span>
+                <input type="checkbox" id="opt-lowercase" class="toggle-checkbox" checked />
+              </label>
+
+              <label class="checkbox-row" for="opt-numbers">
+                <span class="checkbox-text">
+                  <span class="checkbox-title">Numbers</span>
+                  <span class="checkbox-sample">0–9</span>
+                </span>
+                <input type="checkbox" id="opt-numbers" class="toggle-checkbox" checked />
+              </label>
+
+              <label class="checkbox-row" for="opt-symbols">
+                <span class="checkbox-text">
+                  <span class="checkbox-title">Symbols</span>
+                  <span class="checkbox-sample">!@#$%^&amp;*()</span>
+                </span>
+                <input type="checkbox" id="opt-symbols" class="toggle-checkbox" checked />
+              </label>
+            </div>
+
+            <p id="validation-message" class="validation-message hidden" role="alert">
+              At least one character type must remain selected.
+            </p>
+          </div>
+
+          <hr class="section-divider" />
+
+          <!-- Exclusion Option -->
+          <div class="control-block">
+            <label class="checkbox-row" for="opt-exclude-lookalikes">
+              <span class="checkbox-text">
+                <span class="checkbox-title">Exclude Look-Alike Characters</span>
+                <span class="checkbox-sample">Omits i, l, 1, L, o, 0, O</span>
+              </span>
+              <input type="checkbox" id="opt-exclude-lookalikes" class="toggle-checkbox" />
+            </label>
+          </div>
+
+          <!-- Primary CTA Button -->
+          <button type="button" id="generate-btn" class="generate-btn">
+            <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span>Generate Password</span>
+          </button>
+        </aside>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <p>VaultKey · Web Crypto CSPRNG · Client-side execution</p>
+    </footer>
+  </div>
+
+  <script src="/script.js"></script>
+</body>
+</html>

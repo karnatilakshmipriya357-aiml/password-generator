@@ -1,0 +1,6 @@
+{
+  "name": "VaultKey Password Generator",
+  "description": "Full-stack cryptographically secure password generator with real-time entropy analysis, crack-time estimation, look-alike exclusion, and password history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
